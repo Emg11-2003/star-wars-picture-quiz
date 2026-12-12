@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d18">
+<title>Star Wars Character Quiz</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#141c2c;--panel2:#1b263a;--gold:#f5c451;--muted:#a9b4c8;--text:#f5f7fb;--green:#62d49a;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b2940 0,#090d18 58%);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+header{padding:28px 18px 16px;text-align:center}header .eyebrow{color:var(--gold);font-weight:800;letter-spacing:.18em;text-transform:uppercase;font-size:.75rem}
+h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.05;margin:8px 0}header p{color:var(--muted);margin:10px auto;max-width:650px}
+main{width:min(1100px,calc(100% - 28px));margin:0 auto 50px}.panel{background:linear-gradient(145deg,rgba(27,38,58,.97),rgba(16,24,39,.97));border:1px solid #33425b;border-radius:20px;padding:clamp(16px,3vw,28px);box-shadow:0 18px 60px #0005}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:18px}
+.toolbar h2{margin:0;font-size:1.25rem}.muted{color:var(--muted)}button,.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:750;cursor:pointer;background:var(--gold);color:#17130a;font-size:.95rem}
+button.secondary{background:#2a3850;color:var(--text);border:1px solid #455773}button:disabled{opacity:.45;cursor:not-allowed}
+.controls{display:flex;gap:8px;flex-wrap:wrap}.filters{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}.filters label{font-size:.9rem;color:var(--muted)}
+input[type=search],input[type=text],select{background:#0c1422;color:var(--text);border:1px solid #455773;border-radius:10px;padding:11px 12px;font:inherit}
+input[type=search]{width:min(100%,340px)}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;max-height:430px;overflow:auto;padding:3px}
+.character{display:flex;align-items:center;gap:9px;background:#0e1726;border:1px solid #2b3b54;padding:9px 10px;border-radius:10px;font-size:.92rem}
+.character input{accent-color:var(--gold);width:17px;height:17px;flex:none}.character small{display:block;color:var(--muted);font-size:.75rem}
+.settings{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:20px 0}.field{display:grid;gap:5px}.field label{font-size:.82rem;color:var(--muted)}
+.center{text-align:center}.hidden{display:none!important}.stats{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-weight:700;margin-bottom:12px}.track{height:8px;background:#0a1220;border-radius:20px;overflow:hidden;margin-bottom:22px}.fill{height:100%;width:0;background:var(--gold);transition:width .25s}
+.quiz-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:24px;align-items:start}
+.image-wrap{background:#080d16;border:1px solid #34435b;border-radius:16px;overflow:hidden;min-height:300px;display:grid;place-items:center}
+.image-wrap img{width:100%;height:420px;max-height:55vh;object-fit:contain;background:#080d16}.image-fallback{padding:35px;text-align:center;color:var(--muted)}
+.answer-area{display:grid;gap:12px}.answer-area h2{margin:0}.answer-area input{width:100%;font-size:1.05rem}.feedback{min-height:52px;padding:12px;border-radius:10px;background:#0d1625;color:var(--muted)}
+.feedback.good{color:var(--green);border:1px solid #286448}.feedback.bad{color:var(--red);border:1px solid #713d48}
+.result-score{font-size:3.5rem;color:var(--gold);font-weight:900;margin:8px}.footer{text-align:center;color:#8390a6;font-size:.8rem;padding:22px}
+@media(max-width:720px){.quiz-layout{grid-template-columns:1fr}.image-wrap img{height:340px}.grid{grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">A galaxy of characters</div><h1>Star Wars Picture Quiz</h1><p>Study the picture, name the character, and see how well you know the galaxy far, far away.</p></header>
+<main>
+<section id="setup" class="panel">
+ <div class="toolbar"><h2>1. Choose your characters</h2><div class="controls"><button class="secondary" id="selectAll">Select all</button><button class="secondary" id="clearAll">Clear all</button></div></div>
+ <div class="filters"><input id="search" type="search" placeholder="Search characters…"><span id="selectedCount" class="muted"></span></div>
+ <div id="characterGrid" class="grid"></div>
+ <div class="settings">
+  <div class="field"><label for="questionCount">Number of questions</label><select id="questionCount"><option value="10">10</option><option value="15">15</option><option value="20" selected>20</option><option value="30">30</option><option value="all">All selected</option></select></div>
+  <div class="field"><label for="difficulty">Difficulty</label><select id="difficulty"><option value="mixed">Mixed</option><option value="easy">Mostly well-known</option><option value="hard">Obscure characters</option></select></div>
+  <button id="start">Start quiz</button>
+ </div>
+ <p class="muted" style="font-size:.82rem;margin-bottom:0">Images are looked up from Wikipedia when each question loads. An image may occasionally be unavailable or show a different depiction of a character.</p>
+</section>
+
+<section id="quiz" class="panel hidden">
+ <div class="stats"><span id="progressText">Question 1</span><span id="scoreText">Score: 0</span></div><div class="track"><div id="progressFill" class="fill"></div></div>
+ <div class="quiz-layout">
+  <div class="image-wrap" id="imageWrap"><div class="image-fallback">Loading character image…</div></div>
+  <div class="answer-area">
+   <div><div class="eyebrow">Who is this?</div><h2>Name the character</h2></div>
+   <input id="answer" type="text" autocomplete="off" placeholder="Enter character name">
+   <button id="submit">Submit answer</button>
+   <button id="reveal" class="secondary">Reveal answer</button>
+   <div id="feedback" class="feedback" aria-live="polite">Type your answer and submit.</div>
+   <button id="next" class="secondary hidden">Next question</button>
+  </div>
+ </div>
+</section>
+
+<section id="results" class="panel hidden center">
+ <div class="eyebrow">Quiz complete</div><h2>Your result</h2><div class="result-score" id="finalScore">0/0</div><p id="resultMessage" class="muted"></p>
+ <div class="controls" style="justify-content:center"><button id="playAgain">Play again</button><button id="backToSetup" class="secondary">Change characters</button></div>
+</section>
+</main>
+<div class="footer">Unofficial fan-made quiz. Star Wars and its characters belong to their respective rights holders. Character images are sourced dynamically from Wikipedia/Wikimedia.</div>
+<script>
+const characters = [
+["Luke Skywalker","Films",1,["Luke","Farmboy Luke"]],
+["Princess Leia","Films",1,["Leia","Leia Organa","General Leia"]],
+["Han Solo","Films",1,["Han"]],
+["Darth Vader","Films",1,["Anakin Skywalker","Anakin"]],
+["Obi-Wan Kenobi","Films / Series",1,["Obi Wan","Ben Kenobi","Ben"]],
+["Yoda","Films / Series",1,[]],
+["Chewbacca","Films",1,["Chewie"]],
+["R2-D2","Films",1,["R2D2","Artoo"]],
+["C-3PO","Films",1,["Threepio","See Threepio"]],
+["Emperor Palpatine","Films / Series",1,["Palpatine","Darth Sidious","Sidious"]],
+["Padmé Amidala","Films",1,["Padme","Padme Amidala"]],
+["Qui-Gon Jinn","Films",1,["Qui Gon"]],
+["Mace Windu","Films / Series",2,[]],
+["Count Dooku","Films / Series",2,["Dooku","Darth Tyranus"]],
+["Darth Maul","Films / Series",1,["Maul"]],
+["Jango Fett","Films",2,["Jango"]],
+["Boba Fett","Films / Series",1,["Boba"]],
+["General Grievous","Films",2,["Grievous"]],
+["Jabba the Hutt","Films",1,["Jabba"]],
+["Lando Calrissian","Films",2,["Lando"]],
+["Wicket W. Warrick","Films",3,["Wicket"]],
+["Director Krennic","Rogue One",3,["Orson Krennic","Krennic"]],
+["Jyn Erso","Rogue One",2,["Jyn"]],
+["Cassian Andor","Rogue One / Andor",2,["Cassian","Andor"]],
+["K-2SO","Rogue One",2,["K2SO","K-2S0"]],
+["Chirrut Îmwe","Rogue One",3,["Chirrut Imwe","Chirrut"]],
+["Baze Malbus","Rogue One",3,["Baze"]],
+["Saw Gerrera","Films / Series",3,["Saw"]],
+["Bodhi Rook","Rogue One",3,["Bodhi"]],
+["Galen Erso","Rogue One",3,["Galen"]],
+["Rey","Sequel Trilogy",1,["Rey Skywalker"]],
+["Finn","Sequel Trilogy",1,["FN-2187"]],
+["Poe Dameron","Sequel Trilogy",1,["Poe"]],
+["Kylo Ren","Sequel Trilogy",1,["Ben Solo"]],
+["Rose Tico","Sequel Trilogy",3,["Rose"]],
+["Supreme Leader Snoke","Sequel Trilogy",2,["Snoke"]],
+["Captain Phasma","Sequel Trilogy",2,["Phasma"]],
+["Maz Kanata","Sequel Trilogy",2,["Maz"]],
+["DJ","The Last Jedi",3,[]],
+["Din Djarin","The Mandalorian",1,["The Mandalorian","Mando"]],
+["Grogu","The Mandalorian",1,["Baby Yoda"]],
+["Bo-Katan Kryze","The Mandalorian / Animation",2,["Bo Katan","Bo-Katan"]],
+["Ahsoka Tano","Animation / Series",1,["Ahsoka"]],
+["Ezra Bridger","Rebels",2,["Ezra"]],
+["Kanan Jarrus","Rebels",2,["Caleb Dume","Kanan"]],
+["Hera Syndulla","Rebels",2,["Hera"]],
+["Sabine Wren","Rebels / Ahsoka",2,["Sabine"]],
+["Grand Admiral Thrawn","Animation / Series",2,["Thrawn"]],
+["Captain Rex","Animation",2,["Rex"]],
+["Asajj Ventress","Animation",3,["Ventress"]],
+["Hondo Ohnaka","Animation",3,["Hondo"]],
+["Cad Bane","Animation / Series",2,["Bane"]],
+["Fennec Shand","The Mandalorian / TBOBF",2,["Fennec"]],
+["Greef Karga","The Mandalorian",2,["Greef"]],
+["Moff Gideon","The Mandalorian",2,["Gideon"]],
+["Peli Motto","The Mandalorian",3,["Peli"]],
+["IG-11","The Mandalorian",2,["IG11"]],
+["Kuiil","The Mandalorian",3,[]],
+["The Armorer","The Mandalorian",3,["Armorer"]],
+["Paz Vizsla","The Mandalorian",3,["Paz"]],
+["Omega","The Bad Batch",2,[]],
+["Hunter","The Bad Batch",2,[]],
+["Wrecker","The Bad Batch",2,[]],
+["Tech","The Bad Batch",2,[]],
+["Crosshair","The Bad Batch",2,[]],
+["Echo","The Bad Batch",2,[]],
+["Chopper","Rebels",2,["C1-10P"]],
+["K-2SO","Rogue One",2,["K2SO"]],
+["Luthen Rael","Andor",3,["Luthen"]],
+["Mon Mothma","Films / Andor",2,["Mon"]],
+["Dedra Meero","Andor",3,["Dedra"]],
+["Syril Karn","Andor",3,["Syril"]],
+["Bix Caleen","Andor",3,["Bix"]],
+["Baylan Skoll","Ahsoka",3,["Baylan"]],
+["Shin Hati","Ahsoka",3,["Shin"]],
+["Morgan Elsbeth","The Mandalorian / Ahsoka",3,["Morgan"]],
+["Pong Krell","The Clone Wars",3,["Krell"]],
+["Pre Vizsla","The Clone Wars",3,["Pre"]],
+["Fives","The Clone Wars",3,["CT-5555"]],
+["Dogma","The Clone Wars",3,[]],
+["Zeb Orrelios","Rebels",2,["Zeb"]],
+["Garazeb Orrelios","Rebels",3,[]],
+["Bail Organa","Films / Series",2,["Bail"]],
+["Beru Lars","Films",3,["Beru"]],
+["Owen Lars","Films",2,["Owen"]],
+["Shmi Skywalker","Films",2,["Shmi"]],
+["Watto","Films",3,[]],
+["Nute Gunray","Films",3,["Nute"]],
+["Plo Koon","Films / Animation",2,[]],
+["Kit Fisto","Films / Animation",2,[]],
+["Shaak Ti","Films / Animation",3,[]],
+["Ki-Adi-Mundi","Films / Animation",3,["Ki Adi Mundi"]],
+["Barriss Offee","Animation",3,["Barriss"]],
+["Luminara Unduli","Animation",3,["Luminara"]],
+["Zam Wesell","Attack of the Clones",3,["Zam"]],
+["Dexter Jettster","Attack of the Clones",3,["Dex"]],
+["Sebulba","The Phantom Menace",3,[]],
+["Boss Nass","The Phantom Menace",3,[]],
+["Gonk Droid","Films",3,["Gonk"]],
+["Bib Fortuna","Films / Series",3,["Bib"]],
+["Max Rebo","Films",3,[]],
+["Garindan","A New Hope",3,[]],
+["Greedo","A New Hope",2,[]],
+["Dengar","Films / Series",3,[]],
+["4-LOM","Films",3,["4LOM"]],
+["Zuckuss","Films",3,[]],
+["IG-88","Films",3,["IG88"]],
+["Enfys Nest","Solo",3,["Enfys"]],
+["Qi'ra","Solo",2,["Qira"]],
+["Tobias Beckett","Solo",3,["Beckett"]],
+["Dryden Vos","Solo",3,["Dryden"]],
+["L3-37","Solo",3,["L3"]],
+["Val","Solo",3,[]],
+["Rio Durant","Solo",3,["Rio"]]
+];
+// Remove duplicate names while preserving the first entry.
+const uniqueCharacters = [...new Map(characters.map(c=>[c[0],c])).values()];
+let selected = new Set(uniqueCharacters.map(c=>c[0])), questions=[], index=0, score=0, answered=false;
+const $ = id => document.getElementById(id);
+function renderGrid(){
+ const term=$("search").value.toLowerCase();
+ $("characterGrid").innerHTML="";
+ uniqueCharacters.filter(c=>c[0].toLowerCase().includes(term)||c[1].toLowerCase().includes(term)).forEach(c=>{
+  const label=document.createElement("label");label.className="character";
+  const cb=document.createElement("input");cb.type="checkbox";cb.checked=selected.has(c[0]);
+  cb.addEventListener("change",()=>{cb.checked?selected.add(c[0]):selected.delete(c[0]);updateCount()});
+  const span=document.createElement("span");span.textContent=c[0];
+  const small=document.createElement("small");small.textContent=c[1];span.appendChild(small);
+  label.append(cb,span);$("characterGrid").appendChild(label);
+ });
+ updateCount();
+}
+function updateCount(){$("selectedCount").textContent=`${selected.size} of ${uniqueCharacters.length} selected`;}
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function startQuiz(){
+ let pool=uniqueCharacters.filter(c=>selected.has(c[0]));
+ if(!pool.length){alert("Select at least one character first.");return;}
+ const difficulty=$("difficulty").value;
+ if(difficulty==="easy")pool=pool.filter(c=>c[2]===1||c[2]===2);
+ if(difficulty==="hard")pool=pool.filter(c=>c[2]===3||c[2]===2);
+ if(!pool.length){alert("There are no characters in that difficulty group. Try Mixed.");return;}
+ pool=shuffle(pool);
+ const n=$("questionCount").value==="all"?pool.length:Math.min(Number($("questionCount").value),pool.length);
+ questions=pool.slice(0,n);index=0;score=0;
+ $("setup").classList.add("hidden");$("results").classList.add("hidden");$("quiz").classList.remove("hidden");showQuestion();
+}
+function showQuestion(){
+ answered=false;const c=questions[index];
+ $("progressText").textContent=`Question ${index+1} of ${questions.length}`;
+ $("scoreText").textContent=`Score: ${score}`;
+ $("progressFill").style.width=`${index/questions.length*100}%`;
+ $("answer").value="";$("answer").disabled=false;$("submit").disabled=false;$("reveal").disabled=false;
+ $("feedback").className="feedback";$("feedback").textContent="Type your answer and submit.";
+ $("next").classList.add("hidden");$("submit").classList.remove("hidden");$("reveal").classList.remove("hidden");
+ $("imageWrap").innerHTML='<div class="image-fallback">Loading character image…</div>';
+ loadImage(c[0]);$("answer").focus();
+}
+async function loadImage(name){
+ const wrap=$("imageWrap");
+ try{
+  const title=name.replaceAll(" ","_");
+  const res=await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
+  if(!res.ok)throw new Error("No page image");
+  const data=await res.json();
+  const src=data.thumbnail?.source||data.originalimage?.source;
+  if(!src)throw new Error("No image");
+  const img=document.createElement("img");img.alt="Star Wars character portrait";img.src=src;
+  img.onerror=()=>{wrap.innerHTML='<div class="image-fallback">Image unavailable for this character.<br>Try your best from memory!</div>'};
+  wrap.innerHTML="";wrap.appendChild(img);
+ }catch(e){wrap.innerHTML='<div class="image-fallback">Image unavailable for this character.<br>Try your best from memory!</div>'}
+}
+function normalise(s){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"")}
+function finishAnswer(reveal=false){
+ if(answered)return;answered=true;
+ const c=questions[index], accepted=[c[0],...(c[3]||[])].map(normalise);
+ const guess=normalise($("answer").value);
+ const correct=!reveal&&guess&&accepted.includes(guess);
+ if(correct)score++;
+ $("answer").disabled=true;$("submit").disabled=true;$("reveal").disabled=true;
+ $("feedback").className="feedback "+(correct?"good":"bad");
+ $("feedback").textContent=correct?`Correct — ${c[0]}!`:reveal?`The answer is ${c[0]}.`: `Not quite. The answer was ${c[0]}.`;
+ $("scoreText").textContent=`Score: ${score}`;
+ $("submit").classList.add("hidden");$("reveal").classList.add("hidden");
+ $("next").textContent=index===questions.length-1?"See results":"Next question";
+ $("next").classList.remove("hidden");
+}
+function nextQuestion(){index++;if(index>=questions.length){$("quiz").classList.add("hidden");$("results").classList.remove("hidden");$("finalScore").textContent=`${score}/${questions.length}`;const pct=score/questions.length; $("resultMessage").textContent=pct===1?"Perfect score. A true Jedi Master!":pct>=.8?"Impressive. The Force is strong with you.":pct>=.5?"Not bad. Keep training, Padawan.":"Time for another trip around the galaxy.";return;}showQuestion();}
+$("selectAll").onclick=()=>{selected=new Set(uniqueCharacters.map(c=>c[0]));renderGrid()};
+$("clearAll").onclick=()=>{selected.clear();renderGrid()};
+$("search").addEventListener("input",renderGrid);
+$("start").onclick=startQuiz;$("submit").onclick=()=>finishAnswer(false);$("reveal").onclick=()=>finishAnswer(true);$("next").onclick=nextQuestion;
+$("answer").addEventListener("keydown",e=>{if(e.key==="Enter"&&!answered)finishAnswer(false)});
+$("playAgain").onclick=startQuiz;$("backToSetup").onclick=()=>{$("results").classList.add("hidden");$("setup").classList.remove("hidden")};
+renderGrid();
+</script>
+</body></html>
